@@ -10,7 +10,7 @@ on:
 
 jobs:
   build-ios:
-    runs-on: macos-14
+    runs-on: macos-latest
     env:
       KINEVOA_URL: ${{ github.event.inputs.site_url }}
     steps:
