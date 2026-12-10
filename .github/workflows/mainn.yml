@@ -1,0 +1,52 @@
+name: Gerar IPA iPhone (sem assinatura)
+
+on:
+  workflow_dispatch:
+    inputs:
+      site_url:
+        description: 'Endereço HTTPS do site no Netlify (recomendado, ex.: https://kinevoa.netlify.app)'
+        required: false
+        default: ''
+
+jobs:
+  build-ios:
+    runs-on: macos-14
+    env:
+      KINEVOA_URL: ${{ github.event.inputs.site_url }}
+    steps:
+      - name: Baixar código
+        uses: actions/checkout@v4
+      - name: Preparar Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Instalar dependências
+        run: npm install
+      - name: Criar projeto iOS
+        run: |
+          if [ ! -d ios ]; then npx cap add ios; fi
+          npx cap sync ios
+      - name: Aplicar ícone Kinevoa
+        run: npx @capacitor/assets generate --ios
+      - name: Compilar sem assinatura
+        run: |
+          cd ios/App
+          WS=App.xcworkspace; [ -d "$WS" ] || WS=""
+          if [ -n "$WS" ]; then TARGET="-workspace $WS"; else TARGET="-project App.xcodeproj"; fi
+          xcodebuild $TARGET -scheme App -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' \
+            -archivePath "$PWD/build/App.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            archive
+      - name: Empacotar IPA
+        run: |
+          cd ios/App/build
+          rm -rf Payload && mkdir Payload
+          cp -R App.xcarchive/Products/Applications/App.app Payload/
+          zip -qr Kinevoa-unsigned.ipa Payload
+      - name: Disponibilizar IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: Kinevoa-IPA-sem-assinatura
+          path: ios/App/build/Kinevoa-unsigned.ipa
+          if-no-files-found: error
