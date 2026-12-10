@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#090e0b">
+  <meta name="description" content="Seu treino, seu ritmo. Um treinador pessoal que acompanha sua evolução.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Kinevoa">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./styles.css">
+  <title>Kinevoa — Treino com intenção</title>
+</head>
+<body>
+  <div class="auth-gate" id="auth-gate" aria-modal="true" role="dialog" aria-labelledby="auth-title" hidden>
+    <div class="auth-card">
+      <span class="auth-symbol">✳</span><p class="eyebrow">KINEVOA</p>
+      <h1 id="auth-title">Seu treino,<br><em>em todos os lugares.</em></h1>
+      <p>Crie sua conta para manter seu plano, histórico e evolução protegidos e sincronizados.</p>
+      <form id="auth-form">
+        <label class="field auth-name"><span>Como quer ser chamado?</span><input id="auth-name" maxlength="50" placeholder="Seu nome"></label>
+        <label class="field"><span>E-mail</span><input id="auth-email" type="email" autocomplete="email" required placeholder="voce@email.com"></label>
+        <label class="field"><span>Senha</span><input id="auth-password" type="password" autocomplete="current-password" minlength="8" required placeholder="Mínimo de 8 caracteres"></label>
+        <label class="auth-consent"><input id="auth-consent" type="checkbox" required> Li e aceito os <a href="./termos.html" target="_blank">Termos de Uso</a> e a <a href="./privacidade.html" target="_blank">Política de Privacidade</a>, inclusive o tratamento dos dados de saúde que eu informar.</label>
+        <button class="button button-primary" type="submit" id="auth-submit">Criar minha conta <span>↗</span></button>
+      </form>
+      <button class="auth-switch" id="auth-switch" type="button">Já tenho uma conta</button>
+      <button class="auth-switch" id="forgot-password" type="button">Esqueci minha senha</button>
+      <button class="auth-dismiss" id="auth-dismiss" type="button">Continuar explorando sem conta</button>
+      <small id="auth-feedback" role="status"></small>
+    </div>
+  </div>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Navegação principal">
+      <a class="brand" href="./" aria-label="Kinevoa início">
+        <span class="brand-mark"><img src="./icons/kinevoa-logo.png" alt=""></span>
+        <span class="brand-name">KINE<span>VOA</span><small>PERSONAL TRAINING SYSTEM</small></span>
+      </a>
+      <div class="side-label">SEU ESPAÇO</div>
+      <nav class="nav-list">
+        <button class="nav-item active" data-view="home"><span class="nav-icon">◫</span>Visão geral</button>
+        <button class="nav-item" data-view="plan"><span class="nav-icon">▤</span>Meu plano</button>
+        <button class="nav-item" data-view="workout"><span class="nav-icon">↗</span>Treino de hoje</button>
+        <button class="nav-item" data-view="coach"><span class="nav-icon">✳</span>Treinador IA</button>
+        <button class="nav-item" data-view="history"><span class="nav-icon">⌁</span>Minha evolução</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="coach-status"><span class="status-pulse"></span><div><b>Seu espaço está pronto</b><small id="connection-label">Tudo pronto para você</small></div></div>
+        <button class="nav-item" data-view="profile"><span class="nav-icon">◉</span>Meu perfil</button>
+        <div class="sidebar-foot">KINEVOA</div>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <div class="mobile-brand"><span class="brand-mark small"><img src="./icons/kinevoa-logo.png" alt=""></span><b>KINE<span>VOA</span></b></div>
+        <div class="topbar-context"><span class="context-dot"></span><span id="today-label">SEU TREINO, SEU RITMO</span></div>
+        <div class="topbar-actions">
+          <button class="icon-button" id="install-button" hidden title="Instalar aplicativo" aria-label="Instalar aplicativo">↓</button>
+          <button class="profile-chip" data-view="profile"><span id="avatar-letter">F</span><b id="profile-chip-name">Meu perfil</b></button>
+        </div>
+      </header>
+
+      <section class="view active" id="view-home">
+        <div class="page-heading"><div><p class="eyebrow">PAINEL PESSOAL <span class="eyebrow-line"></span></p><h1 id="greeting-title">Vamos construir<br><em>uma rotina forte.</em></h1><p class="heading-copy">Consistência não é fazer tudo. É continuar aparecendo.</p></div><div class="date-orbit"><span id="date-day">04</span><small id="date-month">DEZ</small><i></i></div></div>
+        <div class="hero-panel hero-renewed">
+          <div class="hero-content"><p class="hero-kicker"><span class="live-dot"></span> HOJE É O SEU MOMENTO</p><h2 id="hero-title">O próximo passo<br><em>começa aqui.</em></h2><p id="hero-copy">Configure seu perfil e transforme seus objetivos em um plano de treino que faça sentido para sua rotina.</p><button class="button button-primary" id="hero-action">Configurar meu perfil <span>↗</span></button></div>
+          <section class="hero-journey" aria-label="Seu momento de treino"><div class="journey-orbit orbit-a"></div><div class="journey-orbit orbit-b"></div><p>SEU MOMENTO</p><h3 id="hero-progress-label">Preparado para começar</h3><span class="journey-copy" id="hero-progress-copy">Um passo de cada vez já conta.</span><div class="journey-meter" aria-hidden="true"><i id="hero-progress-bar"></i></div><div class="hero-energy"><span>Como está sua energia?</span><div><button type="button" data-hero-mood="Baixa" aria-label="Energia baixa">◔</button><button type="button" data-hero-mood="Boa" aria-label="Energia boa">●</button><button type="button" data-hero-mood="Alta" aria-label="Energia alta">✦</button></div></div></section>
+        </div>
+        <aside class="account-prompt" id="account-prompt" hidden>
+          <div><span class="account-prompt-icon">☁</span><b>Seu progresso está salvo neste aparelho.</b><p>Crie uma conta quando quiser acessar seu plano em outros dispositivos e manter seu histórico protegido.</p></div>
+          <button class="button button-secondary" id="open-account">Criar conta grátis <span>↗</span></button>
+        </aside>
+        <div class="metric-grid">
+          <article class="metric-card"><div class="metric-top"><span class="metric-icon">↗</span><span class="metric-label">VOLUME DE TREINO</span></div><strong id="metric-sets">0</strong><small>séries registradas</small><div class="metric-track"><i id="sets-track"></i></div></article>
+          <article class="metric-card"><div class="metric-top"><span class="metric-icon">▤</span><span class="metric-label">PLANO ATIVO</span></div><strong id="metric-days">—</strong><small>dias por semana</small><div class="metric-track"><i id="days-track"></i></div></article>
+          <article class="metric-card accent-card"><div class="metric-top"><span class="metric-icon">✳</span><span class="metric-label">FOCO ATUAL</span></div><strong class="metric-focus" id="metric-focus">Definir</strong><small id="metric-focus-sub">seu objetivo</small><div class="metric-orbit"></div></article>
+        </div>
+        <div class="content-grid">
+          <section class="section-block"><div class="section-heading"><div><p class="eyebrow">CONTINUIDADE</p><h3>Próxima sessão</h3></div><button class="text-button" data-view="plan">Ver plano <span>↗</span></button></div><div class="next-session-card" id="next-session-card"><div class="empty-state"><span class="empty-symbol">＋</span><b>Seu plano ainda não existe.</b><p>Complete seu perfil para montar a primeira sugestão.</p><button class="button button-secondary" data-view="profile">Começar agora</button></div></div></section>
+          <section class="section-block coach-mini-block"><div class="section-heading"><div><p class="eyebrow">CHECK-IN</p><h3>Como você está hoje?</h3></div><span class="tiny-spark">✳</span></div><div class="checkin-card"><p>Seu treino pode acompanhar seu momento. Como está sua energia hoje?</p><div class="mood-options" id="mood-options"><button data-mood="Baixa">Baixa</button><button class="selected" data-mood="Boa">Boa</button><button data-mood="Alta">Alta</button></div><div class="checkin-note" id="mood-note">Vamos respeitar seu ritmo e manter a consistência.</div><button class="button button-dark" data-view="coach">Conversar com treinador <span>↗</span></button></div></section>
+        </div>
+        <p class="disclaimer">O FitCoach organiza seu treino e acompanha seus registros. Não substitui avaliação individual de profissionais de educação física ou saúde.</p>
+      </section>
+
+      <section class="view" id="view-profile">
+        <div class="page-title-row"><div><p class="eyebrow">PONTO DE PARTIDA</p><h1>Seu perfil<span class="title-dot">.</span></h1><p class="heading-copy">Quanto melhor o contexto, melhor a sugestão.</p></div><div class="title-stamp">FC <span> / PROFILE</span></div></div>
+        <div class="form-layout"><form class="panel form-panel" id="profile-form"><div class="form-section-head"><span>01</span><div><b>Sobre você</b><small>Informações para contextualizar seu planejamento.</small></div></div><div class="field-grid"><label class="field"><span>Como quer ser chamado?</span><input id="p-name" name="name" maxlength="50" placeholder="Seu nome" required></label><label class="field f3"><span>Idade</span><input id="p-age" name="age" type="number" min="16" max="100" placeholder="Ex.: 28"></label><label class="field f3"><span>Altura (cm)</span><input id="p-height" name="heightCm" type="number" min="100" max="230" placeholder="Ex.: 175"></label><label class="field f3"><span>Peso (kg)</span><input id="p-weight" name="weightKg" type="number" min="30" max="300" step="0.1" placeholder="Ex.: 78"></label></div><div class="form-divider"></div><div class="form-section-head"><span>02</span><div><b>Objetivo e experiência</b><small>O que você quer desenvolver?</small></div></div><div class="field-grid"><label class="field"><span>Objetivo principal</span><select id="p-objective" name="objective"><option>Hipertrofia</option><option>Emagrecimento</option><option>Condicionamento físico</option><option>Força</option><option>Saúde e consistência</option></select></label><label class="field f2"><span>Experiência</span><select id="p-experience" name="experience"><option>Iniciante</option><option>Intermediário</option><option>Avançado</option></select></label><label class="field f2"><span>Dias por semana</span><select id="p-days" name="daysPerWeek"><option value="2">2 dias</option><option value="3" selected>3 dias</option><option value="4">4 dias</option><option value="5">5 dias</option><option value="6">6 dias</option></select></label><label class="field"><span>Tempo por sessão</span><select id="p-minutes" name="sessionMinutes"><option value="30">30 minutos</option><option value="45">45 minutos</option><option value="60" selected>60 minutos</option><option value="75">75 minutos</option><option value="90">90 minutos</option></select></label></div><div class="form-divider"></div><div class="form-section-head"><span>03</span><div><b>Contexto de treino</b><small>Equipamentos, limitações e preferências.</small></div></div><div class="field-grid"><label class="field"><span>Estrutura disponível</span><select id="p-equipment" name="equipment"><option>Academia completa</option><option>Academia de condomínio</option><option>Casa com halteres</option><option>Peso corporal</option></select></label><label class="field full-field"><span>Lesões, dores ou limitações <i>Se houver, descreva. Não é um diagnóstico.</i></span><textarea id="p-limitations" name="limitations" rows="2" placeholder="Ex.: desconforto no ombro ao elevar o braço"></textarea></label><label class="field full-field"><span>Preferências e exercícios que deseja evitar</span><textarea id="p-preferences" name="preferences" rows="2" placeholder="Ex.: gosto de máquinas, prefiro evitar corrida..."></textarea></label><label class="field full-field"><span>Código privado da IA <i>Opcional · somente após configurar o servidor</i></span><input id="p-access-code" name="accessCode" type="password" autocomplete="off" placeholder="Código de acesso definido no servidor"></label></div><div class="form-actions"><span id="profile-saved-note">Salvo no aparelho e, com o código privado, no banco de dados.</span><button class="button button-primary" type="submit">Salvar meu perfil <span>↗</span></button></div></form><aside class="profile-aside"><div class="panel profile-note"><div class="note-icon">✳</div><p class="eyebrow">SOB MEDIDA</p><h3>Seu treino precisa caber na sua vida.</h3><p>O FitCoach usa suas respostas para sugerir uma divisão de treino, mas você sempre revisa e aprova antes de ativar.</p><ul><li><span>01</span> Rotina realista</li><li><span>02</span> Evolução gradual</li><li><span>03</span> Respeito às limitações</li></ul></div><div class="panel profile-tip"><span class="tip-mark">!</span><div><b>Importante</b><p>Se você relatar dor, lesão ou condição de saúde, busque orientação profissional antes de iniciar ou modificar exercícios.</p></div></div></aside></div>
+      </section>
+
+      <section class="view" id="view-plan">
+        <div class="page-title-row"><div><p class="eyebrow">ESTRATÉGIA E CONSISTÊNCIA</p><h1>Meu plano<span class="title-dot">.</span></h1><p class="heading-copy">Uma proposta clara. Você decide o que entra na rotina.</p></div><button class="button button-primary" id="generate-plan">＋ Criar sugestão</button></div>
+        <div class="plan-layout"><div class="plan-main" id="plan-main"><div class="panel empty-large"><span class="empty-symbol">▤</span><h3>Vamos montar seu primeiro plano?</h3><p>Preencha o perfil para criar uma divisão de treino adequada à sua disponibilidade.</p><button class="button button-primary" data-view="profile">Configurar perfil <span>↗</span></button></div></div><aside class="panel plan-side"><p class="eyebrow">PRINCÍPIOS</p><h3>Progresso que faz sentido.</h3><div class="principle"><span>01</span><div><b>Frequência possível</b><small>O plano respeita os dias que você tem disponíveis.</small></div></div><div class="principle"><span>02</span><div><b>Carga com controle</b><small>Registre como foi cada série para acompanhar a evolução.</small></div></div><div class="principle"><span>03</span><div><b>Você no comando</b><small>Nenhuma mudança é ativada sem sua aprovação.</small></div></div><div class="plan-status" id="plan-status"><span class="status-dot"></span> Nenhum plano ativo</div></aside></div>
+      </section>
+
+      <section class="view" id="view-workout">
+        <div class="page-title-row"><div><p class="eyebrow">EXECUÇÃO</p><h1>Treino de hoje<span class="title-dot">.</span></h1><p class="heading-copy">Um exercício por vez. Atenção à execução.</p></div><div class="workout-date" id="workout-date">SEU RITMO, SEU TREINO</div></div>
+        <div id="workout-content"><div class="panel empty-large"><span class="empty-symbol">↗</span><h3>Seu próximo treino está esperando.</h3><p>Ative um plano antes de começar uma sessão.</p><button class="button button-primary" data-view="plan">Ver meu plano <span>↗</span></button></div></div>
+      </section>
+
+      <section class="view" id="view-coach">
+        <div class="page-title-row"><div><p class="eyebrow">CONVERSA E ACOMPANHAMENTO</p><h1>Seu treinador<span class="title-dot">.</span></h1><p class="heading-copy">Uma conversa que se adapta ao seu momento.</p></div><div class="ai-indicator"><span class="status-pulse"></span><div><b id="ai-status-title">SEU ESPAÇO</b><small id="ai-status-sub">Aqui quando você precisar</small></div></div></div>
+        <div class="coach-layout"><div class="panel chat-panel"><div class="chat-topline"><div class="coach-avatar">✳</div><div><b>Seu treinador</b><small><span class="status-pulse"></span> Ao seu lado</small></div><button class="clear-chat" id="clear-chat">Limpar conversa</button></div><div class="chat-messages" id="chat-messages"><div class="chat-message assistant"><div class="bubble-avatar">✳</div><div class="bubble"><small>KINEVOA · AGORA</small><p>Oi! Sou seu treinador. Posso ajudar a organizar seu treino, revisar sua rotina e registrar como você está se sentindo. Por onde começamos?</p></div></div></div><div class="chat-suggestions" id="chat-suggestions"><button>Monte meu treino da semana</button><button>Como posso progredir nas cargas?</button><button>Hoje estou cansado</button></div><form class="chat-composer" id="chat-form"><button class="mic-button" type="button" id="mic-button" title="Falar com o treinador" aria-label="Falar com o treinador">⌁</button><input id="chat-input" autocomplete="off" maxlength="1200" placeholder="Escreva ou fale..." aria-label="Mensagem para o treinador"><button class="send-button" type="submit" aria-label="Enviar mensagem">↑</button></form><div class="voice-note" id="voice-note">Escreva ou fale do seu jeito.</div></div><aside class="coach-aside"><div class="coach-motto"><span class="motto-mark">“</span><h3>Seu ritmo muda.<br><em>Seu compromisso continua.</em></h3><p>O melhor plano é aquele que respeita o que você consegue sustentar.</p></div><div class="panel context-card"><p class="eyebrow">CONTEXTO ATUAL</p><div><small>OBJETIVO</small><b id="coach-objective">Ainda não definido</b></div><div><small>FREQUÊNCIA</small><b id="coach-days">—</b></div><div><small>PLANO</small><b id="coach-plan">Sem plano ativo</b></div></div></aside></div>
+      </section>
+
+      <section class="view" id="view-history">
+        <div class="page-title-row"><div><p class="eyebrow">DADOS QUE CONTAM SUA HISTÓRIA</p><h1>Minha evolução<span class="title-dot">.</span></h1><p class="heading-copy">O que você registra hoje vira referência amanhã.</p></div><div class="history-actions"><button class="button button-secondary" id="export-data">Exportar meus dados ↓</button> <button class="button button-secondary" id="import-data">Importar backup ↑</button><button class="button button-secondary" id="logout">Sair</button><button class="text-button" id="delete-account">Excluir conta</button><input type="file" id="import-file" accept=".json,application/json" hidden></div></div>
+        <div class="history-summary" id="history-summary"></div><div class="panel history-panel"><div class="section-heading"><div><p class="eyebrow">REGISTROS RECENTES</p><h3>Histórico de séries</h3></div><button class="text-button" id="clear-logs">Limpar histórico</button></div><div id="history-list"><div class="empty-state"><span class="empty-symbol">⌁</span><b>Seus registros aparecerão aqui.</b><p>Complete uma sessão e registre a primeira série.</p></div></div></div>
+      </section>
+
+      <footer class="mobile-footer"><span><a href="./privacidade.html">Privacidade</a> <i>·</i> <a href="./termos.html">Termos</a></span></footer>
+    </main>
+  </div>
+  <nav class="mobile-nav" aria-label="Navegação inferior">
+    <button class="active" data-view="home"><span>◫</span><small>Início</small></button><button data-view="plan"><span>▤</span><small>Plano</small></button><button class="nav-center" data-view="workout"><span>↗</span><small>Treino</small></button><button data-view="coach"><span>✳</span><small>Coach</small></button><button data-view="history"><span>⌁</span><small>Evolução</small></button>
+  </nav>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="./app.js" defer></script>
+  <script src="./sync.js" defer></script>
+</body>
+</html>
