@@ -10,7 +10,7 @@
     [/extensora|flexora/, 'legext'],
     [/panturrilha/, 'calf'],
     [/ponte|gluteo|hip thrust/, 'bridge'],
-    [/afundo|passada|avanco|lunge/, 'lunge'],
+    [/afundo|passada|avanco|lunge|step-up|subida no banco/, 'lunge'],
     [/stiff|terra|levantamento|good morning/, 'hinge'],
     [/agachamento|squat|goblet|hack/, 'squat'],
     [/flexao|pike/, 'pushup'],

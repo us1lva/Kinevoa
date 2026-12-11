@@ -1,6 +1,9 @@
 'use strict';
 
 const STORAGE_KEY = 'fitcoach.personal.v1';
+// Motor de geração do plano: 'local' = gerador do aparelho (rápido, offline, varia a cada vez);
+// 'ai' = tenta a IA do servidor primeiro e usa o gerador local se falhar.
+const PLAN_ENGINE = 'local';
 const BRAND = 'Kinevoa';
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -204,7 +207,7 @@ function session(title, groups, day, profile = {}) {
   });
   return { day, title, focus: title, exercises };
 }
-function makePlan(profile) {
+function makeLegacyPlan(profile) {
   const days = Number(profile.daysPerWeek || 3);
   const method = profile.trainingMethod || 'Automático';
   let schedule;
@@ -224,6 +227,10 @@ function makePlan(profile) {
     generatedAt: new Date().toISOString(),
     source: 'local-template',
   };
+}
+function makePlan(profile, options = {}) {
+  if (window.KGen) return window.KGen.generate(profile, options);
+  return makeLegacyPlan(profile);
 }
 function normalizePlan(plan) {
   if (!plan || !Array.isArray(plan.schedule) || !plan.schedule.length) throw new Error('A sugestão de treino veio incompleta. Tente novamente.');
@@ -343,7 +350,7 @@ function renderHome() {
 function renderProfileForm() {
   const p = state.profile || {};
   const set = (id, value) => { const el = $(id); if (el && document.activeElement !== el) el.value = value ?? ''; };
-  set('#p-name', p.name); set('#p-age', p.age); set('#p-height', p.heightCm); set('#p-weight', p.weightKg);
+  set('#p-name', p.name); set('#p-gender', p.gender); set('#p-volume', p.volumeMethod || 'Automático'); set('#p-age', p.age); set('#p-height', p.heightCm); set('#p-weight', p.weightKg);
   set('#p-objective', p.objective || 'Hipertrofia'); set('#p-experience', p.experience || 'Iniciante'); set('#p-days', p.daysPerWeek || 3); set('#p-minutes', p.sessionMinutes || 60); set('#p-equipment', p.equipment || 'Academia completa'); set('#p-limitations', p.limitations); set('#p-preferences', p.preferences);
   if (!$('#p-training-method')) {
     const field = document.createElement('label'); field.className = 'field full-field';
@@ -358,7 +365,7 @@ function renderPlan() {
   const active = state.plan;
   const proposal = state.proposal;
   if (proposal) {
-    target.innerHTML = `<div class="proposal-card"><div class="proposal-top"><div><p class="eyebrow">SUGESTÃO PARA REVISÃO</p><h3>${safeText(proposal.title)}</h3><p>${safeText(proposal.summary)}</p></div><span class="proposal-tag">AGUARDANDO APROVAÇÃO</span></div>${proposal.schedule.map((item) => `<div class="proposal-session"><h4>${safeText(item.day)} · ${safeText(item.title)}</h4>${item.exercises.map((ex) => `<div class="exercise-preview"><span>${safeText(ex.name)}</span><small>${ex.sets} séries · ${safeText(ex.reps)} reps · ${ex.restSeconds}s</small></div>`).join('')}</div>`).join('')}<div class="proposal-actions"><button class="button button-secondary" id="reject-proposal">Descartar sugestão</button><button class="button button-primary" id="approve-proposal">Aprovar e ativar <span>↗</span></button></div></div>`;
+    target.innerHTML = `<div class="proposal-card"><div class="proposal-top"><div><p class="eyebrow">SUGESTÃO PARA REVISÃO</p><h3>${safeText(proposal.title)}</h3><p>${safeText(proposal.summary)}</p></div><span class="proposal-tag">AGUARDANDO APROVAÇÃO</span></div>${proposal.schedule.map((item) => `<div class="proposal-session"><h4>${safeText(item.day)} · ${safeText(item.title)}</h4>${item.exercises.map((ex) => `<div class="exercise-preview"><span>${safeText(ex.name)}</span><small>${ex.sets} séries · ${safeText(ex.reps)} reps · ${ex.restSeconds}s</small></div>`).join('')}</div>`).join('')}<div class="proposal-actions"><button class="button button-secondary" id="reject-proposal">Descartar</button><button class="button button-secondary" id="new-proposal">Gerar outra variação ↻</button><button class="button button-primary" id="approve-proposal">Aprovar e ativar <span>↗</span></button></div></div>`;
   } else if (active) {
     target.innerHTML = `<div class="proposal-card"><div class="proposal-top"><div><p class="eyebrow">PLANO ATIVO</p><h3>${safeText(active.title)}</h3><p>${safeText(active.summary)}</p></div><span class="proposal-tag">ATIVO</span></div>${active.schedule.map((item, index) => `<div class="proposal-session"><h4>${safeText(item.day)} · ${safeText(item.title)}</h4>${item.exercises.map((ex) => `<div class="exercise-preview"><span>${safeText(ex.name)}</span><small>${ex.sets} × ${safeText(ex.reps)}</small></div>`).join('')}<button class="text-button" data-start-session="${index}">Abrir esta sessão ↗</button></div>`).join('')}<div class="proposal-actions"><button class="button button-secondary" id="new-proposal">Sugerir uma nova divisão</button><button class="button button-primary" data-view="workout">Começar treino <span>↗</span></button></div></div>`;
   } else {
@@ -386,23 +393,28 @@ async function generateProposal() {
   let failure = '';
   const button = $('#generate-plan');
   if (button) { button.disabled = true; button.textContent = 'Preparando...'; }
+  const avoid = window.KGen ? [...window.KGen.namesOf(state.plan), ...window.KGen.namesOf(state.proposal)] : [];
   try {
-    const response = await fetch('/.netlify/functions/coach', {
-      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${state.auth?.accessToken || ''}` },
-      body: JSON.stringify({ action: 'plan', profile: state.profile }),
-    });
-    const data = await readReply(response);
-    state.proposal = normalizePlan(data.plan || data);
-    state.proposal.source = 'ai';
+    if (PLAN_ENGINE !== 'ai') {
+      state.proposal = makePlan(state.profile, { avoid });
+    } else {
+      const response = await fetch('/.netlify/functions/coach', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${state.auth?.accessToken || ''}` },
+        body: JSON.stringify({ action: 'plan', profile: state.profile }),
+      });
+      const data = await readReply(response);
+      state.proposal = normalizePlan(data.plan || data);
+      state.proposal.source = 'ai';
+    }
   } catch (error) {
     failure = error.message;
-    state.proposal = makePlan(state.profile);
+    state.proposal = makePlan(state.profile, { avoid });
   } finally {
     planBusy = false;
     if (button) { button.disabled = false; button.textContent = '＋ Criar sugestão'; }
   }
   persist(); renderPlan(); setView('plan');
-  toast(state.proposal.source === 'ai' ? 'Sugestão preparada pela IA. Revise antes de aprovar.' : `Sugestão local criada. ${failure || 'Revise antes de aprovar.'}`);
+  toast(state.proposal.source === 'ai' ? 'Sugestão preparada pela IA. Revise antes de aprovar.' : `Treino montado para o seu perfil. ${failure || 'Revise antes de aprovar.'}`);
 }
 function exerciseGuide(name) {
   const key = String(name).toLowerCase();
@@ -411,6 +423,7 @@ function exerciseGuide(name) {
   else if (/supino|flex[aã]o|peitoral|chest press/.test(key)) steps = ['Apoie bem costas e pés; mantenha punhos alinhados.', 'Desça a carga com controle, cotovelos levemente abaixo da linha dos ombros.', 'Empurre sem perder a posição das escápulas; não force dor no ombro.'];
   else if (/remada|puxada|pulldown|barra fixa/.test(key)) steps = ['Mantenha peito aberto e pescoço neutro.', 'Inicie puxando as escápulas, depois conduza os cotovelos.', 'Retorne devagar sem balançar o tronco.'];
   else if (/terra|stiff|levantamento/.test(key)) steps = ['Aproxime a carga do corpo e contraia o abdômen.', 'Dobre quadril e joelhos mantendo coluna neutra.', 'Suba empurrando o chão, sem puxar com a lombar.'];
+  else if (/hip thrust|pelvica|ponte|coice|abdu[cç]|ostra|clamshell/.test(key)) steps = ['Apoie bem os pés e mantenha o abdômen firme.', 'Suba contraindo o glúteo, sem arquear a lombar.', 'Pause 1 s no topo e desça devagar.'];
   else if (/desenvolvimento|ombro/.test(key)) steps = ['Comece com costelas baixas e abdômen firme.', 'Empurre acima da cabeça sem arquear a lombar.', 'Desça controlando e pare se o ombro incomodar.'];
   const video = `https://www.youtube.com/results?search_query=${encodeURIComponent(`${name} execução correta tutorial`)}`;
   return { steps, video };
