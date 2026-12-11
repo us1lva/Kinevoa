@@ -89,7 +89,7 @@
 
 /* Kinevoa — paleta grafite: aço, carvão e branco-gelo. */
 :root{--bg:#090909;--bg2:#111111;--panel:#151515;--panel2:#1c1c1c;--line:#363636;--line2:#272727;--text:#f4f4f4;--muted:#a3a3a3;--dim:#747474;--lime:#e3e3e3;--lime2:#bdbdbd;--lime-dark:#303030;--amber:#c8c8c8;--red:#b0b0b0;--shadow:0 24px 70px rgba(0,0,0,.55)}
-html,body{background:#090909}body{background:radial-gradient(circle at 80% 0%,rgba(255,255,255,.06),transparent 30%),#090909;filter:grayscale(1)}
+html,body{background:#090909}body{background:radial-gradient(circle at 80% 0%,rgba(255,255,255,.06),transparent 30%),#090909}
 .sidebar{background:rgba(10,10,10,.97)}.auth-gate{background:radial-gradient(circle at 80% 10%,rgba(255,255,255,.12),transparent 35%),rgba(3,3,3,.97)}.auth-card,.hero-panel,.workout-banner,.coach-motto{border-color:#4a4a4a;background:linear-gradient(145deg,#242424,#111)}
 .nav-item.active{background:linear-gradient(90deg,#353535,#202020);box-shadow:inset 3px 0 #ededed}.button-primary{background:#e6e6e6;color:#111;box-shadow:0 8px 23px rgba(255,255,255,.12)}.button-secondary,.button-dark{background:#292929;border-color:#555;color:#ededed}.proposal-card{border-color:#555;background:linear-gradient(135deg,#242424,#111)}.proposal-tag,.exercise-meta{background:#333;color:#eee}.workout-selector button.active{background:#353535;border-color:#777}.profile-chip span{background:#ddd;color:#111}.chat-message.user .bubble{background:#dedede;color:#111}.chat-message.user .bubble p{color:#202020}.send-button{background:#e6e6e6;color:#111}.coach-motto:after{content:"KN";color:rgba(255,255,255,.06)}.timer-box{background:#202020;border-color:#555}.timer-box small,.timer-box b,.timer-box button{color:#e6e6e6}.execution-guide{background:#171717;border-color:#3c3c3c}
 
@@ -321,3 +321,130 @@ body{min-height:100vh;min-height:100dvh}
   .nav-list .nav-item,.sidebar-bottom .nav-item{justify-content:center;padding:13px 0}
   .nav-item.active{box-shadow:inset 3px 0 var(--lime)}
 }
+
+
+/* ==========================================================================
+   Correção da navegação fixa + novo layout do treino
+   - `filter` no <body> fazia o position:fixed se prender ao fim da página.
+     O tom grafite agora é aplicado em cada camada, nunca no body.
+   ========================================================================== */
+.sidebar,.main-area,.mobile-nav,.toast,.auth-gate,.sum-modal,.celebration{filter:grayscale(1)}
+@media(max-width:640px){
+  .mobile-nav{position:fixed;left:0;right:0;bottom:0;z-index:60;background:rgba(9,9,9,.98);transform:translateZ(0)}
+}
+
+/* ---------- Treino de hoje ---------- */
+.workout-banner{display:block}
+.wb-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.wb-top h3{margin:0}
+.wb-count{flex:none;text-align:right;font-size:12px;color:var(--muted)}
+.wb-count b{display:block;font-size:22px;color:var(--text);letter-spacing:-.5px;line-height:1.1}
+.wb-bar{height:5px;border-radius:5px;background:#262626;margin-top:14px;overflow:hidden}
+.wb-bar i{display:block;height:100%;width:0;background:var(--lime);border-radius:5px;transition:width .4s}
+
+.ex-card{border:1px solid var(--line);background:#121212;border-radius:16px;padding:14px;display:grid;gap:12px}
+.ex-card.is-current{border-color:#8a8a8a;background:linear-gradient(145deg,#1b1b1b,#121212);box-shadow:0 0 0 1px rgba(255,255,255,.06),0 14px 34px rgba(0,0,0,.35)}
+.ex-card.is-done{opacity:.72}
+.ex-head{display:flex;align-items:center;gap:12px}
+.ex-num{flex:none;width:34px;height:34px;border-radius:11px;background:#262626;color:var(--text);display:grid;place-items:center;font-weight:900;font-size:14px}
+.is-current .ex-num{background:var(--lime);color:#111}
+.is-done .ex-num{background:#2e2e2e;color:var(--lime)}
+.ex-title{min-width:0;flex:1}
+.ex-title h4{margin:0;font-size:15px;line-height:1.25;letter-spacing:-.2px}
+.ex-sub{margin:3px 0 0;font-size:12px;color:var(--muted)}
+.ex-progress{flex:none;font-size:12px;font-weight:850;color:var(--muted);border:1px solid var(--line);border-radius:20px;padding:5px 10px}
+.is-current .ex-progress{color:var(--text);border-color:#777}
+
+.set-chips{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.set-chips li{font-size:12px;line-height:1;padding:8px 10px;border-radius:9px;border:1px dashed #3a3a3a;color:#7d7d7d;white-space:nowrap}
+.set-chips li.done{border:1px solid #4a4a4a;background:#242424;color:var(--text);font-weight:750}
+.set-chips li.next{border:1px solid var(--lime);color:var(--text);font-weight:850}
+
+.rest-strip{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:6px 12px;padding:11px 12px;border-radius:12px;border:1px solid #6a6a6a;background:#222;animation:appear .25s ease}
+.rest-strip .rs-label{font-size:11px;font-weight:850;letter-spacing:1px;color:var(--muted)}
+.rest-strip .rs-time{font-size:26px;font-weight:900;letter-spacing:1px;color:var(--text);font-variant-numeric:tabular-nums;text-align:right;grid-column:3}
+.rest-strip .rs-bar{grid-column:1/-1;grid-row:2;height:4px;border-radius:4px;background:#111;overflow:hidden}
+.rest-strip .rs-bar i{display:block;height:100%;width:100%;background:var(--lime);transform-origin:left;transition:transform .5s linear}
+.rest-strip .rs-actions{grid-column:1/-1;grid-row:3;display:flex;gap:8px}
+.rest-strip .rs-actions button{flex:1;border:1px solid #555;background:#161616;color:var(--text);border-radius:9px;padding:9px;font-size:12px;font-weight:800;min-height:40px}
+
+.ex-card .set-entry{margin-top:0}
+.ex-last{margin:-4px 0 0;font-size:12px;color:var(--muted)}
+.ex-card .execution-guide{margin:0}
+.ex-note{margin:0 0 8px;font-size:12px;line-height:1.5;color:#9a9a9a}
+.is-done .set-entry,.is-done .execution-guide,.is-done .ex-last{display:none}
+.is-done.reopen .set-entry,.is-done.reopen .execution-guide,.is-done.reopen .ex-last{display:grid}
+.ex-reopen{border:0;background:none;color:var(--muted);font-size:12px;font-weight:800;text-align:left;padding:0;min-height:32px}
+.ex-card:not(.is-done) .ex-reopen,.is-done.reopen .ex-reopen{display:none}
+
+.ex-card{scroll-margin-top:12px}
+@media(max-width:640px){.ex-card{scroll-margin-top:68px}}
+
+
+/* ==========================================================================
+   Treino com ilustrações animadas
+   ========================================================================== */
+.kfig{width:100%;height:100%;display:block}
+.kf-body,.kf-leg,.kf-arm,.kf-far{fill:none;stroke:#f2f2f2;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+.kf-far{stroke:#7a7a7a}.kf-head{fill:#f2f2f2}
+.kf-floor{stroke:#3a3a3a;stroke-width:1.5}
+.kf-eq{fill:#262626;stroke:#555;stroke-width:1.5}
+.kf-belt{stroke:#777;stroke-width:1.5;stroke-dasharray:8 8;fill:none}
+.kf-plate{fill:#bdbdbd}.kf-cable{stroke:#6a6a6a;stroke-width:1.5}.kf-plateline{stroke:#bdbdbd;stroke-width:3}
+.kf-ghost path{fill:none;stroke:#fff;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;opacity:.16;stroke-dasharray:1 7}
+
+/* anel de progresso no topo */
+.wb-ring{position:relative;flex:none;width:68px;height:68px}
+.wb-ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.wb-ring circle{fill:none;stroke-width:6}
+.ring-bg{stroke:#2a2a2a}
+.ring-fg{stroke:var(--lime);stroke-linecap:round;stroke-dasharray:163.36;stroke-dashoffset:var(--off);animation:ring-in 1s cubic-bezier(.2,.8,.2,1) both}
+@keyframes ring-in{from{stroke-dashoffset:163.36}}
+.wb-ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:15px;letter-spacing:-.4px}
+.wb-sets{margin:12px 0 0;font-size:12px;color:var(--muted)}.wb-sets b{color:var(--text)}
+.wb-count,.wb-bar{display:none}
+
+/* lista de exercícios com miniatura */
+.ex-overview{display:grid;gap:8px;margin:0 0 12px}
+.ov-row{position:relative;display:grid;grid-template-columns:62px 1fr auto auto;align-items:center;gap:12px;width:100%;text-align:left;padding:8px 12px 8px 8px;border:1px solid var(--line);border-radius:14px;background:#121212;color:var(--text);overflow:hidden;transition:border-color .2s,background .2s,transform .15s}
+.ov-row:active{transform:scale(.985)}
+.ov-row.is-current{border-color:#8a8a8a;background:#191919}
+.ov-row.is-done{opacity:.75}
+.ov-thumb{width:62px;height:54px;border-radius:10px;background:radial-gradient(circle at 50% 30%,#262626,#161616);overflow:hidden;padding:2px}
+.ov-info{min-width:0}
+.ov-info b{display:block;font-size:14px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ov-info small{display:block;margin-top:3px;font-size:12px;color:var(--muted)}
+.ov-pct{font-size:13px;font-weight:850;color:var(--muted);font-variant-numeric:tabular-nums}
+.ov-row.is-current .ov-pct,.ov-row.is-done .ov-pct{color:var(--text)}
+.ov-chev{font-style:normal;font-size:20px;color:#666;line-height:1}
+.ov-bar{position:absolute;left:0;right:0;bottom:0;height:3px;background:transparent}
+.ov-bar i{display:block;height:100%;background:var(--lime);transform-origin:left;animation:bar-in .8s .15s cubic-bezier(.2,.8,.2,1) both}
+@keyframes bar-in{from{transform:scaleX(0)}}
+.ex-overview.enter .ov-row{animation:row-in .45s var(--d,0ms) cubic-bezier(.2,.8,.2,1) both}
+@keyframes row-in{from{opacity:0;transform:translateX(-14px)}}
+.ov-start{width:100%;margin:0 0 16px;min-height:50px;font-size:15px}
+
+/* ilustração grande no cartão */
+.ex-visual{position:relative;height:168px;border-radius:14px;background:radial-gradient(circle at 50% 35%,#272727,#141414 72%);border:1px solid var(--line2);padding:10px 8px 34px;overflow:hidden;animation:visual-in .5s cubic-bezier(.2,.8,.2,1) both}
+@keyframes visual-in{from{opacity:0;transform:translateY(8px) scale(.98)}}
+.kf-tag{position:absolute;left:10px;top:8px;font-size:11px;font-weight:800;color:var(--muted);display:flex;align-items:center;gap:6px}
+.kf-tag:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--lime);animation:rec 1.6s ease-in-out infinite}
+@keyframes rec{50%{opacity:.25;transform:scale(.7)}}
+.kf-cue{position:absolute;left:10px;right:10px;bottom:8px;font-size:12px;line-height:1.35;color:#cfcfcf;text-align:center}
+.is-done:not(.peek) .ex-visual{display:none}
+
+/* séries recém-registradas e timer vivo */
+.set-chips li.fresh{animation:chip-pop .6s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes chip-pop{0%{transform:scale(.6);background:var(--lime);color:#111}60%{transform:scale(1.12)}100%{transform:none}}
+.ex-card.is-current .ex-num{animation:num-pulse 2.4s ease-in-out infinite}
+@keyframes num-pulse{50%{box-shadow:0 0 0 6px rgba(255,255,255,.08)}}
+.rest-strip .rs-time{animation:tick 1s steps(1) infinite}
+@keyframes tick{50%{opacity:.82}}
+.is-done.peek .set-entry,.is-done.peek .execution-guide,.is-done.peek .ex-last{display:grid}
+.is-done.peek .ex-reopen{display:none}
+@media(prefers-reduced-motion:reduce){
+  .ring-fg,.ov-bar i,.ex-overview.enter .ov-row,.ex-visual,.set-chips li.fresh,.ex-card.is-current .ex-num,.kf-tag:before,.rest-strip .rs-time{animation:none}
+}
+.ex-visual{height:auto;display:flex;flex-direction:column;gap:6px;padding:26px 10px 12px}
+.ex-visual .kfig{height:150px;flex:none}
+.kf-cue{position:static;padding:0 4px}

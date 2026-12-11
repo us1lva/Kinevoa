@@ -1,9 +1,10 @@
-const CACHE_NAME = 'kinevoa-shell-v2';
+const CACHE_NAME = 'kinevoa-shell-v4';
 const APP_SHELL = [
   './',
   './index.html',
   './styles.css',
   './app.js',
+  './figures.js',
   './sync.js',
   './manifest.webmanifest',
   './icons/icon-192.png',

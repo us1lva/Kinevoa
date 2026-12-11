@@ -28,6 +28,11 @@ let restRemaining = 0;
 let deferredInstallPrompt = null;
 let recognition = null;
 let restEnd = 0;
+let restTotal = 0;
+let viewEx = -1;
+let lastLogId = null;
+let restIndex = -1;
+let restSession = -1;
 let planBusy = false;
 let chatBusy = false;
 let authMode = 'signup';
@@ -421,8 +426,36 @@ function renderWorkout() {
   const active = sessions[state.activeSession];
   const key = `${state.plan.generatedAt}:${state.activeSession}`;
   const typed = root.dataset.key === key ? $$('input', root).map((input) => input.value) : null;
+  const isNew = root.dataset.key !== key;
+  if (isNew) viewEx = -1;
   root.dataset.key = key;
-  root.innerHTML = `<div class="workout-selector">${sessions.map((item, index) => `<button class="${index === state.activeSession ? 'active' : ''}" data-session="${index}"><small>${safeText(item.day.toUpperCase())}</small><b>${safeText(item.title)}</b></button>`).join('')}</div><div class="workout-banner"><div><p class="eyebrow">SESSÃO ${String(state.activeSession + 1).padStart(2, '0')} / ${String(sessions.length).padStart(2, '0')}</p><h3>${safeText(active.title)}</h3><p>${active.exercises.length} exercícios · ${state.profile?.sessionMinutes || 60} min estimados${state.mood === 'Baixa' ? ' · energia baixa: considere 1 série a menos' : ''}</p></div><div class="timer-box"><small>DESCANSO</small><b id="rest-timer">${formatTime(restRemaining)}</b><button id="stop-timer">ENCERRAR</button></div></div><div class="exercise-list">${active.exercises.map((exercise, index) => { const guide = exerciseGuide(exercise.name); return `<article class="exercise-card"><div class="exercise-card-top"><div><h4>${index + 1 < 10 ? '0' : ''}${index + 1} · ${safeText(exercise.name)}</h4><p>${safeText(exercise.notes || 'Mantenha o movimento controlado.')}${lastSetText(exercise.name)} Hoje: ${todayLogs(active.title).filter((log) => log.exercise === exercise.name).length}/${exercise.sets} séries.</p></div><span class="exercise-meta">${exercise.sets} × ${safeText(exercise.reps)}</span></div><details class="execution-guide"><summary>Como executar com segurança</summary><ol>${guide.steps.map((step) => `<li>${safeText(step)}</li>`).join('')}</ol><a href="${guide.video}" target="_blank" rel="noopener noreferrer">Ver vídeos demonstrativos ↗</a></details><div class="set-entry"><label>CARGA (KG)<input type="number" inputmode="decimal" min="0" step="0.5" placeholder="Ex.: 20" value="${state.logs.find((log) => log.exercise === exercise.name)?.weight ?? ''}" data-weight="${index}"></label><label>REPETIÇÕES<input type="number" inputmode="numeric" min="1" step="1" value="${defaultReps(exercise.reps)}" data-reps="${index}"></label><button class="button button-primary" data-log-exercise="${index}">Registrar série</button></div></article>`; }).join('')}</div><div class="form-actions" style="margin-top:18px"><span>${state.logs.length} séries registradas no histórico</span><button class="button button-secondary" id="finish-session">Concluir sessão ✓</button></div>`;
+  const still = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+  const logsToday = todayLogs(active.title);
+  const doneFor = (name) => logsToday.filter((log) => log.exercise === name).sort((a, b) => a.setNumber - b.setNumber);
+  const totalSets = active.exercises.reduce((sum, ex) => sum + Number(ex.sets || 0), 0);
+  const doneSets = active.exercises.reduce((sum, ex) => sum + Math.min(doneFor(ex.name).length, Number(ex.sets || 0)), 0);
+  const currentIndex = active.exercises.findIndex((ex) => doneFor(ex.name).length < Number(ex.sets || 0));
+  const timerOn = Boolean(restInterval) && restSession === state.activeSession;
+  const pct = totalSets ? Math.round((doneSets / totalSets) * 100) : 0;
+  const cards = active.exercises.map((exercise, index) => {
+    const guide = exerciseGuide(exercise.name);
+    const logs = doneFor(exercise.name);
+    const sets = Number(exercise.sets || 0);
+    const complete = logs.length >= sets;
+    const chipCount = Math.max(sets, logs.length);
+    const chips = Array.from({ length: chipCount }, (_, i) => {
+      const log = logs[i];
+      if (log) return `<li class="done${log.id === lastLogId ? ' fresh' : ''}">✓ ${log.weight == null ? 'sem carga' : `${safeText(log.weight)} kg`} × ${safeText(log.reps)}</li>`;
+      return `<li class="${i === logs.length ? 'next' : 'todo'}">Série ${i + 1}</li>`;
+    }).join('');
+    const last = state.logs.find((log) => log.exercise === exercise.name && !logs.includes(log));
+    const lastLine = last ? `<p class="ex-last">Última vez: ${last.weight == null ? 'sem carga' : `${safeText(last.weight)} kg`} × ${safeText(last.reps)}</p>` : '';
+    const strip = timerOn && restIndex === index ? `<div class="rest-strip" role="timer"><span class="rs-label">DESCANSO</span><span class="rs-time" data-rest-time>${formatTime(restRemaining)}</span><div class="rs-bar"><i data-rest-bar style="transform:scaleX(${restTotal ? restRemaining / restTotal : 0})"></i></div><div class="rs-actions"><button type="button" id="add-rest">+15 s</button><button type="button" id="stop-timer">Pular descanso</button></div></div>` : '';
+    const state_ = complete ? 'is-done' : index === currentIndex ? 'is-current' : '';
+    const showVisual = index === currentIndex || index === viewEx;
+    return `<article class="ex-card ${state_}${index === viewEx ? ' peek' : ''}" data-ex-card="${index}"><div class="ex-head"><span class="ex-num">${complete ? '✓' : index + 1}</span><div class="ex-title"><h4>${safeText(exercise.name)}</h4><p class="ex-sub">${exercise.sets} × ${safeText(exercise.reps)} · descanso ${Number(exercise.restSeconds || 60)} s</p></div><span class="ex-progress">${Math.min(logs.length, sets)}/${sets}</span></div>${showVisual ? `<div class="ex-visual">${window.KFig ? KFig.render(exercise.name, { ghost: true, still }) : ''}<span class="kf-tag">Movimento em câmera lenta</span><span class="kf-cue">${safeText(guide.steps[1] || guide.steps[0])}</span></div>` : ''}<ol class="set-chips" aria-label="Séries">${chips}</ol>${strip}<button type="button" class="ex-reopen" data-reopen="${index}">Registrar mais uma série</button><div class="set-entry"><label>CARGA (KG)<input type="number" inputmode="decimal" min="0" step="0.5" placeholder="Ex.: 20" value="${state.logs.find((log) => log.exercise === exercise.name)?.weight ?? ''}" data-weight="${index}"></label><label>REPETIÇÕES<input type="number" inputmode="numeric" min="1" step="1" value="${defaultReps(exercise.reps)}" data-reps="${index}"></label><button class="button button-primary" data-log-exercise="${index}">Registrar série ${Math.min(logs.length + 1, Math.max(sets, logs.length + 1))}</button></div>${lastLine}<details class="execution-guide"><summary>Como executar com segurança</summary><p class="ex-note">${safeText(exercise.notes || 'Mantenha o movimento controlado.')}</p><ol>${guide.steps.map((step) => `<li>${safeText(step)}</li>`).join('')}</ol><a href="${guide.video}" target="_blank" rel="noopener noreferrer">Ver vídeos demonstrativos ↗</a></details></article>`;
+  }).join('');
+  root.innerHTML = `<div class="workout-selector">${sessions.map((item, index) => `<button class="${index === state.activeSession ? 'active' : ''}" data-session="${index}"><small>${safeText(item.day.toUpperCase())}</small><b>${safeText(item.title)}</b></button>`).join('')}</div><div class="workout-banner"><div class="wb-top"><div><p class="eyebrow">SESSÃO ${String(state.activeSession + 1).padStart(2, '0')} / ${String(sessions.length).padStart(2, '0')}</p><h3>${safeText(active.title)}</h3><p>${active.exercises.length} exercícios · ${state.profile?.sessionMinutes || 60} min estimados${state.mood === 'Baixa' ? ' · energia baixa: considere 1 série a menos' : ''}</p></div><div class="wb-ring" role="img" aria-label="${pct}% concluído"><svg viewBox="0 0 64 64"><circle class="ring-bg" cx="32" cy="32" r="26"/><circle class="ring-fg" cx="32" cy="32" r="26" style="--off:${(163.36 * (1 - pct / 100)).toFixed(2)}"/></svg><b>${pct}%</b></div></div><p class="wb-sets"><b>${doneSets}</b> de ${totalSets} séries feitas</p></div><div class="ex-overview${isNew ? ' enter' : ''}">${active.exercises.map((exercise, index) => { const logs = doneFor(exercise.name); const sets = Number(exercise.sets || 0) || 1; const p = Math.min(100, Math.round((logs.length / sets) * 100)); const cls = p >= 100 ? 'is-done' : index === currentIndex ? 'is-current' : ''; return `<button type="button" class="ov-row ${cls}" data-goto="${index}" style="--d:${index * 45}ms"><span class="ov-thumb">${window.KFig ? KFig.render(exercise.name, { still: still || p >= 100 }) : ''}</span><span class="ov-info"><b>${safeText(exercise.name)}</b><small>${exercise.sets} × ${safeText(exercise.reps)} · ${Number(exercise.restSeconds || 60)} s</small></span><span class="ov-pct">${p}%</span><i class="ov-chev" aria-hidden="true">›</i><span class="ov-bar"><i style="width:${p}%"></i></span></button>`; }).join('')}</div><button type="button" class="button button-primary ov-start" id="go-current">${currentIndex < 0 ? 'Ver resumo e concluir' : doneSets ? 'Continuar treino' : 'Começar treino'}</button><div class="exercise-list">${cards}</div><div class="form-actions" style="margin-top:18px"><span>${state.logs.length} séries registradas no histórico</span><button class="button button-secondary" id="finish-session">Concluir sessão ✓</button></div>`;
   if (typed) $$('input', root).forEach((input, i) => { input.value = typed[i] ?? input.value; });
 }
 function lastSetText(name) {
@@ -434,13 +467,20 @@ function formatTime(seconds) { return `${String(Math.floor(seconds / 60)).padSta
 function tickTimer() {
   if (!restInterval) return;
   restRemaining = Math.max(0, Math.ceil((restEnd - Date.now()) / 1000));
-  const timerEl = $('#rest-timer'); if (timerEl) timerEl.textContent = formatTime(restRemaining);
-  if (restRemaining <= 0) { clearInterval(restInterval); restInterval = null; toast('Descanso concluído. Quando estiver pronto, siga para a próxima série.'); navigator.vibrate?.([120, 80, 120]); beep(); pop('.timer-box'); }
+  $$('[data-rest-time]').forEach((el) => { el.textContent = formatTime(restRemaining); });
+  $$('[data-rest-bar]').forEach((el) => { el.style.transform = `scaleX(${restTotal ? restRemaining / restTotal : 0})`; });
+  if (restRemaining <= 0) {
+    clearInterval(restInterval); restInterval = null; restIndex = -1;
+    toast('Descanso concluído. Quando estiver pronto, siga para a próxima série.'); navigator.vibrate?.([120, 80, 120]); beep();
+    renderWorkout();
+  }
 }
-function startTimer(seconds) {
-  clearInterval(restInterval); restRemaining = Math.max(0, Number(seconds) || 60); restEnd = Date.now() + restRemaining * 1000;
+function startTimer(seconds, index = -1) {
+  clearInterval(restInterval); restRemaining = Math.max(0, Number(seconds) || 60); restTotal = restRemaining; restEnd = Date.now() + restRemaining * 1000;
+  restIndex = index; restSession = state.activeSession;
   restInterval = setInterval(tickTimer, 500); renderWorkout();
 }
+function stopTimer() { clearInterval(restInterval); restInterval = null; restRemaining = 0; restIndex = -1; renderWorkout(); }
 document.addEventListener('visibilitychange', tickTimer);
 let audio = null;
 function beep() {
@@ -478,9 +518,15 @@ function recordSet(index) {
   const isRecord = best > 0 && Number(weight) > best;
   try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch {}
   state.logs.unshift({ id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()), exercise: exercise.name, weight: weight ? Number(weight) : null, reps, setNumber, sessionTitle, createdAt: new Date().toISOString() });
-  persist(); renderHome(); startTimer(exercise.restSeconds || 60); toast(isRecord ? `Novo recorde de carga: ${Number(weight)} kg em ${exercise.name}!` : `Série registrada · ${exercise.name}`);
-  pop(isRecord ? `[data-log-exercise="${index}"]` : '.timer-box');
+  lastLogId = state.logs[0].id; viewEx = -1; persist(); renderHome(); startTimer(exercise.restSeconds || 60, index); toast(isRecord ? `Novo recorde de carga: ${Number(weight)} kg em ${exercise.name}!` : `Série registrada · ${exercise.name}`);
+  pop(isRecord ? `[data-log-exercise="${index}"]` : '.rest-strip');
+  scrollToExercise(index);
   navigator.wakeLock?.request('screen').then((lock) => setTimeout(() => lock.release(), (exercise.restSeconds || 60) * 1000)).catch(() => {});
+}
+function scrollToExercise(index) {
+  const card = $(`[data-ex-card="${index}"]`); if (!card) return;
+  const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  requestAnimationFrame(() => card.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' }));
 }
 function finishSession() {
   const session = state.plan.schedule[state.activeSession];
@@ -659,6 +705,13 @@ document.addEventListener('click', (event) => {
   if (viewButton) { setView(viewButton.dataset.view); return; }
   const sessionButton = event.target.closest('[data-session]');
   if (sessionButton) { state.activeSession = Number(sessionButton.dataset.session); persist(); renderWorkout(); return; }
+  const gotoRow = event.target.closest('[data-goto]');
+  if (gotoRow) { viewEx = Number(gotoRow.dataset.goto); renderWorkout(); scrollToExercise(viewEx); return; }
+  if (event.target.closest('#go-current')) {
+    const cards = $$('.ex-card'); const cur = cards.findIndex((c) => c.classList.contains('is-current'));
+    if (cur >= 0) scrollToExercise(cur); else $('#finish-session')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    return;
+  }
   const startButton = event.target.closest('[data-start-session]');
   if (startButton) { state.activeSession = Number(startButton.dataset.startSession); persist(); setView('workout'); return; }
   const logButton = event.target.closest('[data-log-exercise]');
@@ -671,7 +724,10 @@ document.addEventListener('click', (event) => {
   if (event.target.closest('#reject-proposal')) { state.proposal = null; persist(); renderPlan(); toast('Sugestão descartada.'); }
   if (event.target.closest('#new-proposal')) generateProposal();
   if (event.target.closest('#finish-session')) finishSession();
-  if (event.target.closest('#stop-timer')) { clearInterval(restInterval); restInterval = null; restRemaining = 0; renderWorkout(); }
+  if (event.target.closest('#stop-timer')) stopTimer();
+  if (event.target.closest('#add-rest') && restInterval) { restEnd += 15000; restTotal += 15; tickTimer(); }
+  const reopen = event.target.closest('[data-reopen]');
+  if (reopen) reopen.closest('.ex-card').classList.add('reopen');
   if (event.target.closest('#clear-chat')) { forget('message'); state.messages = []; persist(); renderChat(); toast('Conversa limpa neste aparelho.'); }
   if (event.target.closest('#clear-logs')) { if (confirm('Apagar todos os registros de treino, inclusive do banco de dados?')) { forget('log'); forget('session'); state.logs = []; state.sessions = []; persist(); renderHistory(); renderHome(); toast('Histórico apagado.'); } }
   if (event.target.closest('#export-data')) exportData();
